@@ -1,7 +1,7 @@
 
 // WASSLA — TEACHER DASHBOARD PROTECTION
 
-(async function protectTeacherDashboard() {
+window.wasslaTeacherReady = (async function protectTeacherDashboard() {
     "use strict";
 
     document.documentElement.style.visibility = "hidden";

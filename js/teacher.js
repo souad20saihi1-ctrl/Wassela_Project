@@ -6,8 +6,17 @@
    No Delete
    ========================================================= */
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
     "use strict";
+   // Wait until teacher authentication is verified
+if (window.wasslaTeacherReady) {
+    await window.wasslaTeacherReady;
+}
+
+if (!window.wasslaTeacher) {
+    console.warn("Wassla: Unauthorized dashboard access.");
+    return;
+}
    // Test Supabase connection
 if (!window.wasslaSupabase) {
     console.error("Wassla Supabase client not initialized!");

@@ -63,4 +63,26 @@
         await supabase.auth.signOut();
         redirectToLogin();
     }
+   // REAL SUPABASE LOGOUT
+const logoutButton = document.getElementById("teacher-logout");
+
+if (logoutButton) {
+    logoutButton.addEventListener("click", async () => {
+        logoutButton.disabled = true;
+
+        try {
+            const { error } = await supabase.auth.signOut();
+
+            if (error) throw error;
+
+            window.wasslaTeacher = null;
+            window.location.replace("index.html");
+
+        } catch (error) {
+            console.error("Logout error:", error);
+            alert("Unable to sign out. Please try again.");
+            logoutButton.disabled = false;
+        }
+    });
+} 
 })();

@@ -1219,9 +1219,7 @@ if (!window.wasslaSupabase) {
         );
     }
 
-    /* =========================================================
-       COURSE STORAGE
-       ========================================================= */
+   
 
     
 // =========================================================
@@ -1384,163 +1382,106 @@ async function loadSavedCourses() {
        CREATE COURSE CARD
        ========================================================= */
 
-    function createCourseCard(course) {
+    
+function createCourseCard(course) {
+    const card = document.createElement("div");
+    card.className = "course-card";
+    card.dataset.wasslaCourse = "true";
+    card.dataset.courseId = course.id;
 
-        const article =
-            document.createElement(
-                "article"
-            );
+    const title = course.title || "Untitled course";
+    const category = course.category || "—";
+    const description = course.description || "No description";
+    const level = course.level || "—";
+    const lessons = course.lessons_count ?? 0;
+    const status = course.status || "draft";
 
-        article.className =
-            "course-card";
-
-        const icon =
-            getCourseIcon(
-                course.category
-            );
-
-        const lessons =
-            course.lessons || "—";
-
-        const duration =
-            course.duration || "—";
-
-        article.innerHTML = `
-            <div class="course-card-icon">
-                <i class="fa-solid ${icon}"></i>
+    card.innerHTML = `
+        <div class="course-card-content">
+            <div class="course-card-header">
+                <span class="course-category">${category}</span>
+                <span class="course-status">${status}</span>
             </div>
 
-            <div class="course-card-body">
+            <h3>${escapeHTML(title)}</h3>
+            <p>${escapeHTML(description)}</p>
 
-                <span class="course-category">
-                    ${escapeHTML(course.category)}
-                </span>
-
-                <h3>
-                    ${escapeHTML(course.title)}
-                </h3>
-
-                <p>
-                    ${escapeHTML(course.description)}
-                </p>
-
-                <div class="course-meta">
-
-                    <span>
-                        <i class="fa-solid fa-users"></i>
-                        0 ${escapeHTML(
-                            getCourseLabel("students")
-                        )}
-                    </span>
-
-                    <span>
-                        <i class="fa-solid fa-layer-group"></i>
-                        ${escapeHTML(
-                            String(lessons)
-                        )}
-                        ${escapeHTML(
-                            getCourseLabel("lessons")
-                        )}
-                    </span>
-
-                </div>
-
-                <div class="course-progress">
-
-                    <div>
-                        <span>
-                            ${escapeHTML(
-                                getCourseLabel(
-                                    "Student progress"
-                                )
-                            )}
-                        </span>
-
-                        <strong>0%</strong>
-                    </div>
-
-                    <div class="progress-bar">
-                        <span
-                            style="width:0%;">
-                        </span>
-                    </div>
-
-                </div>
-
-                <small class="course-duration">
-
-                    <i class="fa-regular fa-clock"></i>
-
-                    ${escapeHTML(
-                        String(duration)
-                    )}
-
-                </small>
-
+            <div class="course-card-meta">
+                <span>${escapeHTML(level)}</span>
+                <span>${lessons} lessons</span>
+                <span>— students</span>
             </div>
+        </div>
 
-            <button
-                class="course-action"
-                type="button"
-                aria-label="${escapeHTML(
-                    getCourseLabel(
-                        "Course options"
-                    )
-                )}"
-            >
-                <i class="fa-solid fa-ellipsis-vertical"></i>
+        <div class="course-card-actions">
+            <button type="button" class="course-action" title="Edit course">
+                <i class="fa-solid fa-pen"></i>
             </button>
-        `;
+            <button type="button" class="course-delete" title="Delete course">
+                <i class="fa-solid fa-trash"></i>
+            </button>
+        </div>
+    `;
 
-const actionButton = $(".course-action", article);
-
-if (actionButton) {
-    actionButton.setAttribute(
-        "aria-label",
-        getCourseLabel("Edit Course")
-    );
-
-    actionButton.title =
-        getCourseLabel("Edit Course");
-
-    actionButton.addEventListener("click", () => {
-        if (course.id == null) {
-            showToast(
-                translateText(
-                    "This is a demo course and cannot be edited yet."
-                )
-            );
-            return;
-        }
-
+    card.querySelector(".course-action").addEventListener("click", () => {
         editingCourseId = course.id;
 
         $("#courseTitle").value = course.title || "";
         $("#courseCategory").value = course.category || "";
         $("#courseLevel").value = course.level || "";
         $("#courseDescription").value = course.description || "";
-        $("#lessonCount").value = course.lessons || "";
-        $("#courseDuration").value = course.duration || "";
 
-        const form = $("#courseForm");
-        const submitButton = form?.querySelector(
-            'button[type="submit"]'
-        );
-
-        if (submitButton) {
-            submitButton.innerHTML =
-                `<i class="fa-solid fa-floppy-disk"></i> ${
-                    escapeHTML(getCourseLabel("Save Changes"))
-                }`;
+        if ($("#lessonCount")) {
+            $("#lessonCount").value = lessons;
         }
 
-        showSection("create-course");
-        $("#courseTitle")?.focus();
+        if ($("#courseDuration")) {
+            $("#courseDuration").value = "";
+        }
+
+        // Open the course creation/editing section
+        const createButton = document.querySelector(
+            '[data-section="create-course"]'
+        );
+
+        if (createButton) createButton.click();
     });
+
+    card.querySelector(".course-delete").addEventListener("click", async () => {
+        const confirmed = window.confirm(
+            "Are you sure you want to delete this course?"
+        );
+
+        if (!confirmed) return;
+
+        const { error } = await window.wasslaSupabase
+            .from("courses")
+            .delete()
+            .eq("id", course.id)
+            .eq("teacher_id", window.wasslaTeacher.id);
+
+        if (error) {
+            console.error("Delete course error:", error);
+            showToast("Unable to delete course.");
+            return;
+        }
+
+        showToast("Course deleted successfully.");
+        await loadSavedCourses();
+    });
+
+    return card;
 }
 
-return article;
-    }
+function escapeHTML(value) {
+    return String(value).replace(/[&<>"']/g, character => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+    })[character]);
+}
 
        
     /* =========================================================

@@ -1473,15 +1473,6 @@ function createCourseCard(course) {
     return card;
 }
 
-function escapeHTML(value) {
-    return String(value).replace(/[&<>"']/g, character => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#039;"
-    })[character]);
-}
 
        
     /* =========================================================
@@ -1508,34 +1499,9 @@ function refreshCourseCards() {
 }
 
 
-    /* =========================================================
-       LOAD SAVED COURSES
-       ========================================================= */
+    
 
-    function loadSavedCourses() {
-
-        if (!courseGrid) return;
-
-        const courses =
-            getCourses();
-
-        courses.forEach(
-            (course) => {
-
-                const card =
-                    createCourseCard(
-                        course
-                    );
-
-                card.dataset.wasslaCourse =
-                    "true";
-
-                courseGrid.appendChild(
-                    card
-                );
-            }
-        );
-    }
+   
 
     /* =========================================================
        UPDATE COURSE COUNT
@@ -1824,7 +1790,7 @@ courseForm.addEventListener("submit", async (event) => {
         if (submitButton) submitButton.disabled = false;
     }
 });
-
+} 
 
     /* =========================================================
        EXISTING COURSE ACTIONS

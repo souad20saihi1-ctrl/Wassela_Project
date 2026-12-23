@@ -2,7 +2,7 @@
 
 (async function protectTeacherDashboard() {
     "use strict";
-
+document.documentElement.style.visibility = "hidden";
     const supabase = window.wasslaSupabase;
 
     if (!supabase) {
@@ -51,7 +51,7 @@
         };
 
         console.log("Wassla: Teacher access verified.");
-
+document.documentElement.style.visibility = "visible";
     } catch (error) {
         console.error("Teacher protection error:", error);
         alert("Unable to verify your account. Please sign in again.");

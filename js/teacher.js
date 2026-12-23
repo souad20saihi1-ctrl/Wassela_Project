@@ -1958,22 +1958,11 @@ courseForm.addEventListener("submit", async (event) => {
     /* =========================================================
        INITIALIZE
        ========================================================= */
+loadInitialSection();
+applyLanguage(currentLanguage);
 
-    loadSavedCourses();
+await loadSavedCourses();
 
-    updateCourseCount();
-
-    loadInitialSection();
-
-    /*
-     * Apply saved language AFTER the page
-     * has been initialized.
-     */
-    applyLanguage(
-        currentLanguage
-    );
-
-    console.log(
-        "Wassla Teacher Dashboard initialized successfully."
-    );
+console.log("Wassla Teacher Dashboard initialized successfully.");
+    
 });

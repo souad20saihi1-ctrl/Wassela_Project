@@ -8,6 +8,12 @@
 
 document.addEventListener("DOMContentLoaded", () => {
     "use strict";
+   // Test Supabase connection
+if (!window.wasslaSupabase) {
+    console.error("Wassla Supabase client not initialized!");
+} else {
+    console.log("Wassla Supabase connected successfully!");
+}
 
     /* =========================================================
        HELPERS

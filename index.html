@@ -128,18 +128,37 @@
             </div>
 
             <!-- 1. نموذج تسجيل دخول الأستاذ -->
-            <form id="form-teacher-login" class="auth-form active-sub-form">
-                <div class="input-group">
-                    <i class="fa-solid fa-envelope"></i>
-                    <input type="email" placeholder="البريد الإلكتروني للأستاذ" data-i18n="teacher_email_placeholder" required>
-                </div>
-                <div class="input-group">
-                    <i class="fa-solid fa-lock"></i>
-                    <input type="password" placeholder="كلمة المرور" data-i18n="password_placeholder" required>
-                </div>
-                <a href="#" class="forgot-password" data-i18n="forgot_pass">نسيت كلمة المرور؟</a>
-                <button type="submit" class="submit-btn" data-i18n="btn_teacher_dashboard">دخول لوحة الأستاذ</button>
-            </form>
+<form id="form-teacher-login" class="auth-form active-sub-form">
+    <div class="input-group">
+        <i class="fa-solid fa-envelope"></i>
+        <input
+            type="email"
+            id="teacher-email"
+            placeholder="البريد الإلكتروني للأستاذ"
+            data-i18n="teacher_email_placeholder"
+            required
+        >
+    </div>
+
+    <div class="input-group">
+        <i class="fa-solid fa-lock"></i>
+        <input
+            type="password"
+            id="teacher-password"
+            placeholder="كلمة المرور"
+            data-i18n="password_placeholder"
+            required
+        >
+    </div>
+
+    <a href="#" class="forgot-password" data-i18n="forgot_pass">
+        نسيت كلمة المرور؟
+    </a>
+
+    <button type="submit" class="submit-btn" data-i18n="btn_teacher_dashboard">
+        دخول لوحة الأستاذ
+    </button>
+</form>
 
             <!-- 2. نموذج إنشاء حساب الأستاذ -->
             <form id="form-teacher-register" class="auth-form">
@@ -171,12 +190,7 @@
     <script src="js/main.js"></script>
     <!-- حقوق المطور -->
 
-<script>
-document.getElementById("form-teacher-login").addEventListener("submit", function(e) {
-    e.preventDefault();
-    window.location.href = "teacher.html";
-});
-</script>
+
 
 </body>
 </html>

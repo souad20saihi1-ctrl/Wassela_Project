@@ -1488,39 +1488,25 @@ function escapeHTML(value) {
        REFRESH COURSE CARDS
        ========================================================= */
 
-    function refreshCourseCards() {
+   
+function refreshCourseCards() {
+    const container = document.querySelector(".courses-grid");
 
-        if (!courseGrid) return;
-
-        const savedCourses =
-            getCourses();
-
-        /*
-         * Remove only dynamically-created courses.
-         * Existing HTML demo cards stay untouched.
-         */
-        $$(".course-card[data-wassla-course]", courseGrid)
-            .forEach(
-                (card) => card.remove()
-            );
-
-        savedCourses.forEach(
-            (course) => {
-
-                const card =
-                    createCourseCard(
-                        course
-                    );
-
-                card.dataset.wasslaCourse =
-                    "true";
-
-                courseGrid.appendChild(
-                    card
-                );
-            }
-        );
+    if (!container) {
+        console.error("Courses grid container not found.");
+        return;
     }
+
+    // Remove previously generated Supabase cards
+    container.querySelectorAll("[data-wassla-course]")
+        .forEach(card => card.remove());
+
+    // Add real courses from Supabase
+    teacherCourses.forEach(course => {
+        container.appendChild(createCourseCard(course));
+    });
+}
+
 
     /* =========================================================
        LOAD SAVED COURSES

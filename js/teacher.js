@@ -1223,51 +1223,79 @@ if (!window.wasslaSupabase) {
        COURSE STORAGE
        ========================================================= */
 
-    const STORAGE_KEY = "wassla_teacher_courses";
+    
+// =========================================================
+// COURSE STORAGE — SUPABASE
+// =========================================================
 
 let editingCourseId = null;
+let teacherCourses = [];
 
-    function getCourses() {
+async function loadSavedCourses() {
+    const supabase = window.wasslaSupabase;
+    const teacher = window.wasslaTeacher;
 
-        try {
-
-            const saved =
-                localStorage.getItem(
-                    STORAGE_KEY
-                );
-
-            return saved
-                ? JSON.parse(saved)
-                : [];
-
-        } catch (error) {
-
-            console.error(
-                "Wassla: could not load courses.",
-                error
-            );
-
-            return [];
-        }
+    if (!supabase || !teacher) {
+        console.error("Wassla: Supabase or teacher profile missing.");
+        return;
     }
 
-    function saveCourses(courses) {
+    try {
+        const { data, error } = await supabase
+            .from("courses")
+            .select(`
+                id,
+                teacher_id,
+                title,
+                description,
+                category,
+                level,
+                status,
+                created_at,
+                updated_at
+            `)
+            .eq("teacher_id", teacher.id)
+            .order("created_at", { ascending: false });
 
-        try {
+        if (error) throw error;
 
-            localStorage.setItem(
-                STORAGE_KEY,
-                JSON.stringify(courses)
-            );
+        teacherCourses = data || [];
 
-        } catch (error) {
+        // Load real lesson counts
+        if (teacherCourses.length > 0) {
+            const courseIds = teacherCourses.map(course => course.id);
 
-            console.error(
-                "Wassla: could not save courses.",
-                error
-            );
+            const { data: lessons, error: lessonsError } = await supabase
+                .from("lessons")
+                .select("id, course_id")
+                .in("course_id", courseIds);
+
+            if (lessonsError) throw lessonsError;
+
+            const lessonCounts = {};
+
+            (lessons || []).forEach(lesson => {
+                lessonCounts[lesson.course_id] =
+                    (lessonCounts[lesson.course_id] || 0) + 1;
+            });
+
+            teacherCourses = teacherCourses.map(course => ({
+                ...course,
+                lessons_count: lessonCounts[course.id] || 0
+            }));
         }
+
+        refreshCourseCards();
+        updateCourseCount();
+
+        console.log("Wassla: Courses loaded from Supabase.");
+
+    } catch (error) {
+        console.error("Error loading courses:", error);
+        showToast("Unable to load courses. Please try again.");
     }
+}
+
 
     /* =========================================================
        COURSE ICON

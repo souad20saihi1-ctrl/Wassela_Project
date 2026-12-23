@@ -1541,29 +1541,16 @@ function refreshCourseCards() {
        UPDATE COURSE COUNT
        ========================================================= */
 
-    function updateCourseCount() {
+  
+function updateCourseCount() {
+    const count = teacherCourses.length;
 
-        const savedCourses =
-            getCourses();
+    const countElement = document.querySelector("#courseCount");
 
-        const defaultCourses =
-            3;
-
-        const total =
-            defaultCourses +
-            savedCourses.length;
-
-        const totalCoursesElement =
-            document.querySelector(
-                ".stats-grid .stat-card:first-child .stat-info strong"
-            );
-
-        if (totalCoursesElement) {
-
-            totalCoursesElement.textContent =
-                total;
-        }
+    if (countElement) {
+        countElement.textContent = count;
     }
+}
 
     /* =========================================================
        COURSE PREVIEW
@@ -1723,117 +1710,121 @@ function refreshCourseCards() {
    ========================================================= */
 
 if (courseForm) {
-    courseForm.addEventListener("submit", (event) => {
-        event.preventDefault();
+    
+courseForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
 
-        const course = getCourseFormData();
+    const course = getCourseFormData();
 
-        if (!course.title) {
-            showToast(translateText("Please enter a course title."));
-            $("#courseTitle")?.focus();
-            return;
-        }
+    if (!course.title) {
+        showToast(translateText("Please enter a course title."));
+        $("#courseTitle")?.focus();
+        return;
+    }
 
-        if (!course.category) {
-            showToast(translateText("Please select a category."));
-            $("#courseCategory")?.focus();
-            return;
-        }
+    if (!course.category) {
+        showToast(translateText("Please select a category."));
+        $("#courseCategory")?.focus();
+        return;
+    }
 
-        if (!course.level) {
-            showToast(translateText("Please select a level."));
-            $("#courseLevel")?.focus();
-            return;
-        }
+    if (!course.level) {
+        showToast(translateText("Please select a level."));
+        $("#courseLevel")?.focus();
+        return;
+    }
 
-        if (!course.description) {
-            showToast(translateText("Please enter a course description."));
-            $("#courseDescription")?.focus();
-            return;
-        }
+    if (!course.description) {
+        showToast(translateText("Please enter a course description."));
+        $("#courseDescription")?.focus();
+        return;
+    }
 
-        if (!course.lessons) {
-            showToast(translateText("Please enter the number of lessons."));
-            $("#lessonCount")?.focus();
-            return;
-        }
+    const supabase = window.wasslaSupabase;
+    const teacher = window.wasslaTeacher;
 
-        if (!course.duration) {
-            showToast(translateText("Please enter the estimated duration."));
-            $("#courseDuration")?.focus();
-            return;
-        }
+    if (!supabase || !teacher) {
+        showToast(translateText("Authentication required. Please log in again."));
+        return;
+    }
 
-        const courses = getCourses();
+    const submitButton = courseForm.querySelector(
+        'button[type="submit"]'
+    );
+
+    if (submitButton) submitButton.disabled = true;
+
+    try {
+        const now = new Date().toISOString();
 
         if (editingCourseId !== null) {
-            const index = courses.findIndex(
-                (item) => item.id === editingCourseId
-            );
+            const { error } = await supabase
+                .from("courses")
+                .update({
+                    title: course.title,
+                    category: course.category,
+                    level: course.level,
+                    description: course.description,
+                    updated_at: now
+                })
+                .eq("id", editingCourseId)
+                .eq("teacher_id", teacher.id);
 
-            if (index === -1) {
-                editingCourseId = null;
-                showToast(
-    translateText("Course not found. Please try again.")
-);
-                return;
-            }
-
-            courses[index] = {
-                ...courses[index],
-                ...course,
-                updatedAt: new Date().toISOString()
-            };
-
-            saveCourses(courses);
-
-            editingCourseId = null;
+            if (error) throw error;
 
             showToast(
-    translateText("Course updated successfully!")
-);
-        } else {
-            const newCourse = {
-                id: Date.now(),
-                ...course,
-                createdAt: new Date().toISOString()
-            };
+                translateText("Course updated successfully!")
+            );
 
-            courses.push(newCourse);
-            saveCourses(courses);
+        } else {
+            const { error } = await supabase
+                .from("courses")
+                .insert({
+                    id: crypto.randomUUID(),
+                    teacher_id: teacher.id,
+                    title: course.title,
+                    category: course.category,
+                    level: course.level,
+                    description: course.description,
+                    status: "draft",
+                    created_at: now,
+                    updated_at: now
+                });
+
+            if (error) throw error;
 
             showToast(
                 translateText("Course created successfully!")
             );
         }
 
-        refreshCourseCards();
-        updateCourseCount();
+        editingCourseId = null;
+
         courseForm.reset();
         closePreview();
 
-        const submitButton = courseForm.querySelector(
-            'button[type="submit"]'
-        );
-
         if (submitButton) {
-    submitButton.innerHTML =
-        `<i class="fa-solid fa-plus"></i> ${
-            escapeHTML(getCourseLabel("Create Course"))
-        }`;
-}
+            submitButton.innerHTML =
+                `<i class="fa-solid fa-plus"></i> ${
+                    escapeHTML(getCourseLabel("Create Course"))
+                }`;
+        }
+
+        await loadSavedCourses();
 
         setTimeout(() => {
             showSection("courses");
         }, 600);
-    });
-}
 
-       
+    } catch (error) {
+        console.error("Wassla course save error:", error);
+        showToast(error.message || "Unable to save course.");
 
-            
+    } finally {
+        if (submitButton) submitButton.disabled = false;
+    }
+});
 
-                
 
     /* =========================================================
        EXISTING COURSE ACTIONS

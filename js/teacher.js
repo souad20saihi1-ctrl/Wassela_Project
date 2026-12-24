@@ -853,6 +853,7 @@ if (!window.wasslaSupabase) {
         dashboard: "Dashboard",
         courses: "My Courses",
         "create-course": "Create Course",
+       lessons: "Lessons",
         students: "Students",
         progress: "Student Progress",
         "live-sessions": "Live Sessions",
@@ -1294,6 +1295,308 @@ async function loadSavedCourses() {
     }
 }
 
+/* =========================================================
+   LESSONS MANAGEMENT — SUPABASE
+========================================================= */
+
+let editingLessonId = null;
+let teacherLessons = [];
+
+const lessonForm = $("#lessonForm");
+const lessonCourse = $("#lessonCourse");
+const lessonsList = $("#lessonsList");
+
+async function loadLessonCourses() {
+    if (!lessonCourse) return;
+
+    const previousValue = lessonCourse.value;
+
+    lessonCourse.innerHTML = "";
+
+    if (teacherCourses.length === 0) {
+        const option = document.createElement("option");
+        option.value = "";
+        option.textContent = "No courses available";
+        lessonCourse.appendChild(option);
+        return;
+    }
+
+    const placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = "Select a course";
+    lessonCourse.appendChild(placeholder);
+
+    teacherCourses.forEach(course => {
+        const option = document.createElement("option");
+        option.value = course.id;
+        option.textContent = course.title;
+        lessonCourse.appendChild(option);
+    });
+
+    if (teacherCourses.some(course => course.id === previousValue)) {
+        lessonCourse.value = previousValue;
+    }
+
+    if (lessonCourse.value) {
+        await loadLessons(lessonCourse.value);
+    } else {
+        lessonsList.innerHTML = "<p>Select a course to view its lessons.</p>";
+    }
+}
+
+async function loadLessons(courseId) {
+    const supabase = window.wasslaSupabase;
+
+    if (!supabase || !lessonsList || !courseId) return;
+
+    lessonsList.innerHTML = "<p>Loading lessons...</p>";
+
+    try {
+        const { data, error } = await supabase
+            .from("lessons")
+            .select(`
+                id,
+                course_id,
+                title,
+                description,
+                content,
+                url,
+                position,
+                created_at
+            `)
+            .eq("course_id", courseId)
+            .order("position", { ascending: true });
+
+        if (error) throw error;
+
+        teacherLessons = data || [];
+        renderLessons();
+
+    } catch (error) {
+        console.error("Error loading lessons:", error);
+        lessonsList.innerHTML = "<p>Unable to load lessons.</p>";
+        showToast("Unable to load lessons.");
+    }
+}
+
+function renderLessons() {
+    if (!lessonsList) return;
+
+    if (teacherLessons.length === 0) {
+        lessonsList.innerHTML = "<p>No lessons added to this course yet.</p>";
+        return;
+    }
+
+    lessonsList.innerHTML = teacherLessons.map(lesson => `
+        <div class="lesson-card" data-lesson-id="${escapeHTML(lesson.id)}">
+            <div class="lesson-card-content">
+                <h3>
+                    ${escapeHTML(lesson.position)}.
+                    ${escapeHTML(lesson.title)}
+                </h3>
+
+                <p>${escapeHTML(lesson.description || "")}</p>
+            </div>
+
+            <div class="lesson-card-actions">
+                <button type="button"
+                    class="lesson-edit"
+                    data-id="${escapeHTML(lesson.id)}">
+                    <i class="fa-solid fa-pen"></i> Edit
+                </button>
+
+                <button type="button"
+                    class="lesson-delete"
+                    data-id="${escapeHTML(lesson.id)}">
+                    <i class="fa-solid fa-trash"></i> Delete
+                </button>
+            </div>
+        </div>
+    `).join("");
+}
+
+function resetLessonForm() {
+    if (!lessonForm) return;
+
+    lessonForm.reset();
+    editingLessonId = null;
+
+    const submitButton = lessonForm.querySelector(
+        'button[type="submit"]'
+    );
+
+    if (submitButton) {
+        submitButton.textContent = "Add Lesson";
+    }
+}
+
+/* LOAD LESSONS WHEN COURSE CHANGES */
+
+if (lessonCourse) {
+    lessonCourse.addEventListener("change", async () => {
+        resetLessonForm();
+        await loadLessons(lessonCourse.value);
+    });
+}
+
+/* CREATE / UPDATE LESSON */
+
+if (lessonForm) {
+    lessonForm.addEventListener("submit", async event => {
+        event.preventDefault();
+
+        const supabase = window.wasslaSupabase;
+        const courseId = lessonCourse?.value;
+
+        const title = $("#lessonTitle")?.value.trim();
+        const description = $("#lessonDescription")?.value.trim();
+        const content = $("#lessonContent")?.value.trim();
+        const url = $("#lessonUrl")?.value.trim();
+        const position = Number($("#lessonPosition")?.value);
+
+        if (!courseId) {
+            showToast("Please select a course.");
+            return;
+        }
+
+        if (!title) {
+            showToast("Please enter a lesson title.");
+            $("#lessonTitle")?.focus();
+            return;
+        }
+
+        if (!Number.isInteger(position) || position < 1) {
+            showToast("Please enter a valid lesson position.");
+            $("#lessonPosition")?.focus();
+            return;
+        }
+
+        const submitButton = lessonForm.querySelector(
+            'button[type="submit"]'
+        );
+
+        if (submitButton) submitButton.disabled = true;
+
+        const lessonData = {
+            course_id: courseId,
+            title,
+            description: description || null,
+            content: content || null,
+            url: url || null,
+            position
+        };
+
+        try {
+            let error;
+
+            if (editingLessonId) {
+                ({ error } = await supabase
+                    .from("lessons")
+                    .update(lessonData)
+                    .eq("id", editingLessonId)
+                    .eq("course_id", courseId));
+
+            } else {
+                ({ error } = await supabase
+                    .from("lessons")
+                    .insert(lessonData));
+            }
+
+            if (error) throw error;
+
+            showToast(
+                editingLessonId
+                    ? "Lesson updated successfully!"
+                    : "Lesson added successfully!"
+            );
+
+            resetLessonForm();
+
+            await loadLessons(courseId);
+            await loadSavedCourses();
+
+        } catch (error) {
+            console.error("Lesson save error:", error);
+            showToast(error.message || "Unable to save lesson.");
+
+        } finally {
+            if (submitButton) submitButton.disabled = false;
+        }
+    });
+}
+
+/* EDIT / DELETE LESSONS */
+
+if (lessonsList) {
+    lessonsList.addEventListener("click", async event => {
+        const editButton = event.target.closest(".lesson-edit");
+        const deleteButton = event.target.closest(".lesson-delete");
+
+        if (editButton) {
+            const lesson = teacherLessons.find(
+                item => item.id === editButton.dataset.id
+            );
+
+            if (!lesson) return;
+
+            editingLessonId = lesson.id;
+
+            lessonCourse.value = lesson.course_id;
+            $("#lessonTitle").value = lesson.title || "";
+            $("#lessonDescription").value = lesson.description || "";
+            $("#lessonContent").value = lesson.content || "";
+            $("#lessonUrl").value = lesson.url || "";
+            $("#lessonPosition").value = lesson.position || 1;
+
+            const submitButton = lessonForm.querySelector(
+                'button[type="submit"]'
+            );
+
+            if (submitButton) {
+                submitButton.textContent = "Update Lesson";
+            }
+
+            lessonForm.scrollIntoView({
+                behavior: "smooth",
+                block: "center"
+            });
+
+            return;
+        }
+
+        if (deleteButton) {
+            const lessonId = deleteButton.dataset.id;
+
+            const confirmed = window.confirm(
+                "Are you sure you want to delete this lesson?"
+            );
+
+            if (!confirmed) return;
+
+            try {
+                const { error } = await window.wasslaSupabase
+                    .from("lessons")
+                    .delete()
+                    .eq("id", lessonId)
+                    .eq("course_id", lessonCourse.value);
+
+                if (error) throw error;
+
+                showToast("Lesson deleted successfully!");
+
+                resetLessonForm();
+
+                await loadLessons(lessonCourse.value);
+                await loadSavedCourses();
+
+            } catch (error) {
+                console.error("Lesson delete error:", error);
+                showToast(error.message || "Unable to delete lesson.");
+            }
+        }
+    });
+} 
+   
 
     /* =========================================================
        COURSE ICON
@@ -1468,6 +1771,7 @@ function createCourseCard(course) {
 
         showToast("Course deleted successfully.");
         await loadSavedCourses();
+       await loadLessonCourses();
     });
 
     return card;
@@ -1928,7 +2232,7 @@ loadInitialSection();
 applyLanguage(currentLanguage);
 
 await loadSavedCourses();
+await loadLessonCourses();
 
 console.log("Wassla Teacher Dashboard initialized successfully.");
-    
-});
+   });

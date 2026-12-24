@@ -1418,7 +1418,14 @@ function renderLessons() {
 function resetLessonForm() {
     if (!lessonForm) return;
 
+    const selectedCourseId = lessonCourse?.value || "";
+
     lessonForm.reset();
+
+    if (lessonCourse && selectedCourseId) {
+        lessonCourse.value = selectedCourseId;
+    }
+
     editingLessonId = null;
 
     const submitButton = lessonForm.querySelector(

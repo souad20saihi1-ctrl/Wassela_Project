@@ -71,24 +71,30 @@
 
                 <p class="nav-label">MAIN</p>
 
-                <button
-                    class="nav-item active"
-                    data-section="dashboard"
-                    type="button"
-                >
-                    <i class="fa-solid fa-chart-pie"></i>
-                    <span>Dashboard</span>
-                </button>
+<button
+    class="nav-item active"
+    data-section="dashboard"
+    type="button"
+>
+    ...
+</button>
 
-                <button
-                    class="nav-item"
-                    data-section="courses"
-                    type="button"
-                >
-                    <i class="fa-solid fa-book-open"></i>
-                    <span>My Courses</span>
-                </button>
+<button
+    class="nav-item"
+    data-section="courses"
+    type="button"
+>
+    ...
+</button>
 
+<button
+    class="nav-item"
+    data-section="lessons"
+    type="button"
+>
+    <i class="fa-solid fa-book-open-reader"></i>
+    <span>Lessons</span>
+</button>
                 <button
                     class="nav-item"
                     data-section="create-course"
@@ -993,6 +999,112 @@
                     </div>
 
                 </section>
+
+<!-- =================================================
+     LESSONS MANAGEMENT
+================================================== -->
+<section class="page-section" id="lessons">
+
+    <div class="section-intro">
+        <div>
+            <span class="page-kicker">Teaching</span>
+            <h2>Lessons Management</h2>
+            <p>Create and organize lessons inside your courses.</p>
+        </div>
+    </div>
+
+    <!-- CREATE LESSON -->
+    <div class="form-card">
+        <h3>Create a New Lesson</h3>
+
+        <form id="lessonForm">
+
+            <div class="form-grid">
+
+                <div class="form-group full">
+                    <label for="lessonCourse">Select Course</label>
+                    <select id="lessonCourse" required>
+                        <option value="">Choose a course</option>
+                    </select>
+                </div>
+
+                <div class="form-group full">
+                    <label for="lessonTitle">Lesson Title</label>
+                    <input
+                        type="text"
+                        id="lessonTitle"
+                        placeholder="Enter lesson title"
+                        required
+                    >
+                </div>
+
+                <div class="form-group full">
+                    <label for="lessonDescription">Description</label>
+                    <textarea
+                        id="lessonDescription"
+                        rows="3"
+                        placeholder="Describe this lesson..."
+                    ></textarea>
+                </div>
+
+                <div class="form-group full">
+                    <label for="lessonContent">Lesson Content</label>
+                    <textarea
+                        id="lessonContent"
+                        rows="6"
+                        placeholder="Write the lesson content..."
+                    ></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="lessonUrl">Video / External URL</label>
+                    <input
+                        type="url"
+                        id="lessonUrl"
+                        placeholder="https://..."
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="lessonPosition">Lesson Position</label>
+                    <input
+                        type="number"
+                        id="lessonPosition"
+                        min="1"
+                        value="1"
+                        required
+                    >
+                </div>
+
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="primary-btn">
+                    <i class="fa-solid fa-plus"></i>
+                    Add Lesson
+                </button>
+            </div>
+
+        </form>
+    </div>
+
+    <!-- LESSONS LIST -->
+    <div class="dashboard-card" style="margin-top: 25px;">
+
+        <div class="card-header">
+            <div>
+                <span class="card-kicker">Course Content</span>
+                <h3>Existing Lessons</h3>
+            </div>
+        </div>
+
+        <div id="lessonsList">
+            <p>Select a course to view its lessons.</p>
+        </div>
+
+    </div>
+
+</section>
 
 
                 <!-- =================================================

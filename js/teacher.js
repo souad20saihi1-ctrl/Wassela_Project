@@ -1481,7 +1481,7 @@ function createCourseCard(course) {
 
    
 function refreshCourseCards() {
-    const container = document.querySelector(".courses-grid");
+    const container = document.querySelector(".course-grid");
 
     if (!container) {
         console.error("Courses grid container not found.");
